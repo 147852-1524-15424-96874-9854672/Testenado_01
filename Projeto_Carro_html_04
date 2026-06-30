@@ -1,0 +1,945 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - Análise de Custos Automotivos</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #f5f7fa;
+            color: #2d3748;
+            padding: 20px;
+        }
+
+        .login-container {
+            max-width: 400px;
+            margin: 100px auto;
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        .login-container h2 {
+            text-align: center;
+            margin-bottom: 20px;
+            color: #2d3748;
+        }
+
+        .login-container input {
+            width: 100%;
+            padding: 10px;
+            margin: 10px 0;
+            border: 1px solid #e2e8f0;
+            border-radius: 5px;
+            font-size: 16px;
+        }
+
+        .login-container button {
+            width: 100%;
+            padding: 10px;
+            background: #4299e1;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+
+        .login-container button:hover {
+            background: #3182ce;
+        }
+
+        .dashboard {
+            display: none;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .header {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .header h1 {
+            color: #2d3748;
+            font-size: 24px;
+        }
+
+        .header-controls {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .header-controls button {
+            padding: 8px 16px;
+            background: #48bb78;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+
+        .header-controls button:hover {
+            background: #38a169;
+        }
+
+        .header-controls .logout-btn {
+            background: #fc8181;
+        }
+
+        .header-controls .logout-btn:hover {
+            background: #f56565;
+        }
+
+        .card-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .card {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .card h3 {
+            color: #4a5568;
+            margin-bottom: 15px;
+            font-size: 16px;
+        }
+
+        .card input, .card select {
+            width: 100%;
+            padding: 8px;
+            margin: 5px 0;
+            border: 1px solid #e2e8f0;
+            border-radius: 5px;
+            font-size: 14px;
+        }
+
+        .card button {
+            width: 100%;
+            padding: 8px;
+            background: #4299e1;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: background 0.3s;
+            margin-top: 10px;
+        }
+
+        .card button:hover {
+            background: #3182ce;
+        }
+
+        .value-display {
+            font-size: 24px;
+            font-weight: bold;
+            color: #2d3748;
+            text-align: center;
+            margin: 10px 0;
+        }
+
+        .chart-container {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+
+        .chart-container canvas {
+            max-height: 300px;
+        }
+
+        .table-container {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th, td {
+            padding: 10px;
+            text-align: left;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        th {
+            background: #f7fafc;
+            font-weight: 600;
+        }
+
+        .chart-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        @media (max-width: 768px) {
+            .chart-row {
+                grid-template-columns: 1fr;
+            }
+            
+            .header {
+                flex-direction: column;
+                gap: 10px;
+            }
+        }
+
+        .export-options {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .export-options button {
+            flex: 1;
+            padding: 8px;
+            background: #68d391;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+
+        .export-options button:hover {
+            background: #48bb78;
+        }
+
+        .fuel-history {
+            margin-top: 15px;
+        }
+
+        .fuel-history-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 5px 0;
+            border-bottom: 1px solid #edf2f7;
+        }
+
+        .fuel-history-item button {
+            width: auto;
+            padding: 2px 8px;
+            background: #fc8181;
+            font-size: 12px;
+        }
+
+        .fuel-history-item button:hover {
+            background: #f56565;
+        }
+
+        .save-indicator {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: bold;
+            margin-left: 10px;
+        }
+
+        .save-indicator.saved {
+            background: #c6f6d5;
+            color: #22543d;
+        }
+
+        .save-indicator.saving {
+            background: #fefcbf;
+            color: #744210;
+        }
+    </style>
+</head>
+<body>
+    <!-- Login Screen -->
+    <div id="loginScreen" class="login-container">
+        <h2>Dashboard Automotivo</h2>
+        <form id="loginForm">
+            <input type="text" id="loginUser" placeholder="Usuário" value="admin" required>
+            <input type="password" id="loginPass" placeholder="Senha" value="admin123" required>
+            <button type="submit">Entrar</button>
+            <p style="text-align:center;margin-top:10px;font-size:12px;color:#718096;">Usuário: admin | Senha: admin123</p>
+        </form>
+    </div>
+
+    <!-- Dashboard -->
+    <div id="dashboard" class="dashboard">
+        <div class="header">
+            <h1>📊 Análise de Custos - Montana 2012 LS <span id="saveStatus" class="save-indicator saved">✓ Salvo</span></h1>
+            <div class="header-controls">
+                <button onclick="changeCredentials()">🔑 Alterar Login/Senha</button>
+                <button onclick="exportPDF()">📄 Exportar PDF</button>
+                <button onclick="exportJSON()">📦 Exportar JSON</button>
+                <button onclick="clearAllData()" style="background:#fc8181;">🗑️ Limpar Dados</button>
+                <button class="logout-btn" onclick="logout()">🚪 Sair</button>
+            </div>
+        </div>
+
+        <!-- Depreciação -->
+        <div class="card-grid">
+            <div class="card">
+                <h3>💰 Depreciação do Veículo</h3>
+                <label>Valor Inicial (R$)</label>
+                <input type="number" id="initialValue" value="45000" step="1000" onchange="saveAllData()">
+                <label>Valor Atual (R$)</label>
+                <input type="number" id="currentValue" value="32000" step="1000" onchange="saveAllData()">
+                <button onclick="calculateDepreciation()">Calcular Depreciação</button>
+                <div class="value-display" id="depreciationDisplay">R$ 13.000,00</div>
+                <div style="font-size:14px;text-align:center;color:#718096;">
+                    <span id="depreciationYears">0 anos</span> | 
+                    <span id="depreciationMonths">0 meses</span> | 
+                    <span id="depreciationDays">0 dias</span>
+                </div>
+            </div>
+
+            <div class="card">
+                <h3>⛽ Análise de Combustível</h3>
+                <label>Valor Abastecido (R$)</label>
+                <input type="number" id="fuelAmount" value="200" step="10" onchange="saveAllData()">
+                <label>Preço do Combustível (R$/L)</label>
+                <input type="number" id="fuelPrice" value="5.50" step="0.10" onchange="saveAllData()">
+                <label>Km Atual</label>
+                <input type="number" id="currentKm" value="85000" onchange="saveAllData()">
+                <label>Km Anterior</label>
+                <input type="number" id="previousKm" value="84000" onchange="saveAllData()">
+                <button onclick="calculateFuel()">Calcular Consumo</button>
+                <div style="margin-top:10px;">
+                    <div>📊 <span id="litersResult">0.00</span> Litros</div>
+                    <div>📈 <span id="kmPerLiter">0.00</span> Km/L</div>
+                    <div>💰 <span id="costPerKm">R$ 0.00</span> / Km</div>
+                </div>
+            </div>
+
+            <div class="card">
+                <h3>📝 Histórico de Consumo</h3>
+                <button onclick="addFuelRecord()">➕ Adicionar Registro</button>
+                <div class="fuel-history" id="fuelHistory">
+                    <!-- Histórico será inserido aqui -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Gráficos -->
+        <div class="chart-row">
+            <div class="chart-container">
+                <h3>📈 Depreciação ao Longo do Tempo</h3>
+                <canvas id="depreciationChart"></canvas>
+            </div>
+            <div class="chart-container">
+                <h3>🥧 Distribuição de Custos</h3>
+                <canvas id="pieChart"></canvas>
+            </div>
+        </div>
+
+        <!-- Variáveis Adicionais -->
+        <div class="card">
+            <h3>📊 Variáveis de Análise (Média por Ano/Mês/Dia)</h3>
+            <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px;">
+                <input type="text" id="varName" placeholder="Nome da variável" style="flex:1;min-width:150px;">
+                <input type="number" id="varValue" placeholder="Valor" style="flex:1;min-width:100px;">
+                <button onclick="addVariable()" style="flex:0 0 auto;">Adicionar</button>
+            </div>
+            <div id="variableTable" class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Variável</th>
+                            <th>Valor</th>
+                            <th>Média/Ano</th>
+                            <th>Média/Mês</th>
+                            <th>Média/Dia</th>
+                            <th>Ações</th>
+                        </tr>
+                    </thead>
+                    <tbody id="variableBody">
+                    </tbody>
+                </table>
+            </div>
+            <div style="text-align:right;font-weight:bold;font-size:18px;">
+                Total: R$ <span id="totalVariables">0.00</span>
+            </div>
+        </div>
+
+        <!-- Gráfico de Combustível -->
+        <div class="chart-container">
+            <h3>⛽ Histórico de Consumo de Combustível</h3>
+            <canvas id="fuelChart"></canvas>
+        </div>
+    </div>
+
+    <script>
+        // ====== CONFIGURAÇÕES ======
+        let loggedIn = false;
+        let credentials = { username: 'admin', password: 'admin123' };
+        let variables = [];
+        let fuelHistory = [];
+        let depreciationChart, pieChart, fuelChart;
+        let saveTimeout = null;
+
+        // ====== FUNÇÃO PARA SALVAR TODOS OS DADOS ======
+        function saveAllData() {
+            // Mostrar indicador de salvamento
+            const status = document.getElementById('saveStatus');
+            status.textContent = '⏳ Salvando...';
+            status.className = 'save-indicator saving';
+
+            // Coletar todos os dados
+            const data = {
+                credentials: credentials,
+                initialValue: document.getElementById('initialValue').value,
+                currentValue: document.getElementById('currentValue').value,
+                fuelAmount: document.getElementById('fuelAmount').value,
+                fuelPrice: document.getElementById('fuelPrice').value,
+                currentKm: document.getElementById('currentKm').value,
+                previousKm: document.getElementById('previousKm').value,
+                variables: variables,
+                fuelHistory: fuelHistory,
+                lastUpdate: new Date().toISOString()
+            };
+
+            try {
+                localStorage.setItem('dashboardData', JSON.stringify(data));
+                
+                // Mudar indicador para salvo
+                setTimeout(() => {
+                    status.textContent = '✓ Salvo';
+                    status.className = 'save-indicator saved';
+                }, 300);
+            } catch (e) {
+                console.error('Erro ao salvar dados:', e);
+                status.textContent = '⚠️ Erro ao salvar';
+                status.className = 'save-indicator saved';
+                status.style.background = '#fed7d7';
+                status.style.color = '#742a2a';
+            }
+        }
+
+        // ====== FUNÇÃO PARA CARREGAR TODOS OS DADOS ======
+        function loadAllData() {
+            try {
+                const savedData = localStorage.getItem('dashboardData');
+                if (savedData) {
+                    const data = JSON.parse(savedData);
+                    
+                    // Restaurar credenciais
+                    if (data.credentials) {
+                        credentials = data.credentials;
+                    }
+                    
+                    // Restaurar campos de depreciação
+                    if (data.initialValue) {
+                        document.getElementById('initialValue').value = data.initialValue;
+                    }
+                    if (data.currentValue) {
+                        document.getElementById('currentValue').value = data.currentValue;
+                    }
+                    
+                    // Restaurar campos de combustível
+                    if (data.fuelAmount) {
+                        document.getElementById('fuelAmount').value = data.fuelAmount;
+                    }
+                    if (data.fuelPrice) {
+                        document.getElementById('fuelPrice').value = data.fuelPrice;
+                    }
+                    if (data.currentKm) {
+                        document.getElementById('currentKm').value = data.currentKm;
+                    }
+                    if (data.previousKm) {
+                        document.getElementById('previousKm').value = data.previousKm;
+                    }
+                    
+                    // Restaurar variáveis
+                    if (data.variables && Array.isArray(data.variables)) {
+                        variables = data.variables;
+                    }
+                    
+                    // Restaurar histórico de combustível
+                    if (data.fuelHistory && Array.isArray(data.fuelHistory)) {
+                        fuelHistory = data.fuelHistory;
+                    }
+                    
+                    console.log('Dados carregados com sucesso! Última atualização:', data.lastUpdate);
+                    return true;
+                }
+            } catch (e) {
+                console.error('Erro ao carregar dados:', e);
+            }
+            return false;
+        }
+
+        // ====== FUNÇÃO PARA LIMPAR TODOS OS DADOS ======
+        function clearAllData() {
+            if (confirm('Tem certeza que deseja limpar todos os dados salvos? Esta ação não pode ser desfeita!')) {
+                localStorage.removeItem('dashboardData');
+                localStorage.removeItem('fuelHistory');
+                localStorage.removeItem('variables');
+                
+                // Resetar para valores padrão
+                document.getElementById('initialValue').value = '45000';
+                document.getElementById('currentValue').value = '32000';
+                document.getElementById('fuelAmount').value = '200';
+                document.getElementById('fuelPrice').value = '5.50';
+                document.getElementById('currentKm').value = '85000';
+                document.getElementById('previousKm').value = '84000';
+                
+                variables = [];
+                fuelHistory = [
+                    { date: '01/06/2026', amount: 200, price: 5.50, liters: 36.36, kmDriven: 420, kmPerLiter: 11.55 },
+                    { date: '15/06/2026', amount: 180, price: 5.60, liters: 32.14, kmDriven: 380, kmPerLiter: 11.82 },
+                    { date: '30/06/2026', amount: 220, price: 5.40, liters: 40.74, kmDriven: 460, kmPerLiter: 11.29 }
+                ];
+                
+                initializeDashboard();
+                alert('Dados limpos com sucesso!');
+            }
+        }
+
+        // ====== LOGIN ======
+        document.getElementById('loginForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const user = document.getElementById('loginUser').value;
+            const pass = document.getElementById('loginPass').value;
+            
+            if (user === credentials.username && pass === credentials.password) {
+                loggedIn = true;
+                document.getElementById('loginScreen').style.display = 'none';
+                document.getElementById('dashboard').style.display = 'block';
+                initializeDashboard();
+            } else {
+                alert('Usuário ou senha incorretos!');
+            }
+        });
+
+        // ====== LOGOUT ======
+        function logout() {
+            loggedIn = false;
+            document.getElementById('loginScreen').style.display = 'block';
+            document.getElementById('dashboard').style.display = 'none';
+        }
+
+        // ====== ALTERAR CREDENCIAIS ======
+        function changeCredentials() {
+            const newUser = prompt('Novo usuário:', credentials.username);
+            if (newUser) {
+                const newPass = prompt('Nova senha:', credentials.password);
+                if (newPass) {
+                    credentials.username = newUser;
+                    credentials.password = newPass;
+                    saveAllData();
+                    alert('Credenciais alteradas e salvas com sucesso!');
+                }
+            }
+        }
+
+        // ====== INICIALIZAR DASHBOARD ======
+        function initializeDashboard() {
+            // Carregar dados salvos
+            loadAllData();
+            
+            // Atualizar todos os displays
+            calculateDepreciation();
+            calculateFuel();
+            updateVariables();
+            updateFuelHistoryDisplay();
+            createCharts();
+            
+            // Salvar automaticamente após carregar
+            setTimeout(saveAllData, 500);
+        }
+
+        // ====== CÁLCULO DE DEPRECIAÇÃO ======
+        function calculateDepreciation() {
+            const initial = parseFloat(document.getElementById('initialValue').value) || 0;
+            const current = parseFloat(document.getElementById('currentValue').value) || 0;
+            const depreciation = initial - current;
+            const percent = initial > 0 ? ((depreciation / initial) * 100).toFixed(2) : 0;
+
+            const years = 5;
+            const months = years * 12;
+            const days = years * 365;
+
+            document.getElementById('depreciationDisplay').textContent = `R$ ${depreciation.toFixed(2)} (${percent}%)`;
+            document.getElementById('depreciationYears').textContent = `${years} anos`;
+            document.getElementById('depreciationMonths').textContent = `${months} meses`;
+            document.getElementById('depreciationDays').textContent = `${days} dias`;
+
+            updateDepreciationChart(initial, current);
+            saveAllData(); // Salvar após calcular
+        }
+
+        // ====== CÁLCULO DE COMBUSTÍVEL ======
+        function calculateFuel() {
+            const amount = parseFloat(document.getElementById('fuelAmount').value) || 0;
+            const price = parseFloat(document.getElementById('fuelPrice').value) || 1;
+            const currentKm = parseFloat(document.getElementById('currentKm').value) || 0;
+            const previousKm = parseFloat(document.getElementById('previousKm').value) || 0;
+
+            const liters = amount / price;
+            const kmDriven = currentKm - previousKm;
+            const kmPerLiter = liters > 0 ? kmDriven / liters : 0;
+            const costPerKm = kmDriven > 0 ? amount / kmDriven : 0;
+
+            document.getElementById('litersResult').textContent = liters.toFixed(2);
+            document.getElementById('kmPerLiter').textContent = kmPerLiter.toFixed(2);
+            document.getElementById('costPerKm').textContent = `R$ ${costPerKm.toFixed(2)}`;
+            
+            saveAllData(); // Salvar após calcular
+        }
+
+        // ====== ADICIONAR REGISTRO DE COMBUSTÍVEL ======
+        function addFuelRecord() {
+            const amount = parseFloat(document.getElementById('fuelAmount').value) || 0;
+            const price = parseFloat(document.getElementById('fuelPrice').value) || 1;
+            const currentKm = parseFloat(document.getElementById('currentKm').value) || 0;
+            const previousKm = parseFloat(document.getElementById('previousKm').value) || 0;
+
+            const liters = amount / price;
+            const kmDriven = currentKm - previousKm;
+            const kmPerLiter = liters > 0 ? kmDriven / liters : 0;
+
+            const record = {
+                date: new Date().toLocaleDateString(),
+                amount: amount,
+                price: price,
+                liters: liters,
+                kmDriven: kmDriven,
+                kmPerLiter: kmPerLiter
+            };
+
+            fuelHistory.unshift(record);
+            if (fuelHistory.length > 10) fuelHistory.pop();
+            updateFuelHistoryDisplay();
+            updateFuelChart();
+            saveAllData(); // Salvar após adicionar registro
+        }
+
+        // ====== CARREGAR HISTÓRICO ======
+        function loadFuelHistory() {
+            // Já carregado pelo loadAllData()
+            if (fuelHistory.length === 0) {
+                // Dados de exemplo apenas se não houver dados salvos
+                fuelHistory = [
+                    { date: '01/06/2026', amount: 200, price: 5.50, liters: 36.36, kmDriven: 420, kmPerLiter: 11.55 },
+                    { date: '15/06/2026', amount: 180, price: 5.60, liters: 32.14, kmDriven: 380, kmPerLiter: 11.82 },
+                    { date: '30/06/2026', amount: 220, price: 5.40, liters: 40.74, kmDriven: 460, kmPerLiter: 11.29 }
+                ];
+            }
+            updateFuelHistoryDisplay();
+        }
+
+        // ====== ATUALIZAR DISPLAY DO HISTÓRICO ======
+        function updateFuelHistoryDisplay() {
+            const container = document.getElementById('fuelHistory');
+            container.innerHTML = '';
+            fuelHistory.forEach((record, index) => {
+                const div = document.createElement('div');
+                div.className = 'fuel-history-item';
+                div.innerHTML = `
+                    <span>${record.date} - ${record.kmPerLiter.toFixed(2)} Km/L</span>
+                    <button onclick="removeFuelRecord(${index})">✕</button>
+                `;
+                container.appendChild(div);
+            });
+            updateFuelChart();
+        }
+
+        // ====== REMOVER REGISTRO DE COMBUSTÍVEL ======
+        function removeFuelRecord(index) {
+            fuelHistory.splice(index, 1);
+            updateFuelHistoryDisplay();
+            saveAllData(); // Salvar após remover
+        }
+
+        // ====== VARIÁVEIS ======
+        function addVariable() {
+            const name = document.getElementById('varName').value.trim();
+            const value = parseFloat(document.getElementById('varValue').value);
+            
+            if (!name || isNaN(value)) {
+                alert('Preencha nome e valor corretamente!');
+                return;
+            }
+
+            if (variables.length >= 20) {
+                alert('Máximo de 20 variáveis atingido!');
+                return;
+            }
+
+            variables.push({ name, value });
+            document.getElementById('varName').value = '';
+            document.getElementById('varValue').value = '';
+            updateVariables();
+            saveAllData(); // Salvar após adicionar variável
+        }
+
+        function removeVariable(index) {
+            variables.splice(index, 1);
+            updateVariables();
+            saveAllData(); // Salvar após remover variável
+        }
+
+        function updateVariables() {
+            const tbody = document.getElementById('variableBody');
+            tbody.innerHTML = '';
+            let total = 0;
+
+            variables.forEach((v, i) => {
+                const mediaAno = v.value / 5;
+                const mediaMes = v.value / 60;
+                const mediaDia = v.value / 1825;
+                total += v.value;
+
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td>${v.name}</td>
+                    <td>R$ ${v.value.toFixed(2)}</td>
+                    <td>R$ ${mediaAno.toFixed(2)}</td>
+                    <td>R$ ${mediaMes.toFixed(2)}</td>
+                    <td>R$ ${mediaDia.toFixed(2)}</td>
+                    <td><button onclick="removeVariable(${i})" style="background:#fc8181;color:white;border:none;padding:5px 10px;border-radius:3px;cursor:pointer;">✕</button></td>
+                `;
+                tbody.appendChild(tr);
+            });
+
+            document.getElementById('totalVariables').textContent = total.toFixed(2);
+            updatePieChart();
+        }
+
+        // ====== GRÁFICOS ======
+        function createCharts() {
+            createDepreciationChart();
+            createPieChart();
+            createFuelChart();
+        }
+
+        function createDepreciationChart() {
+            const ctx = document.getElementById('depreciationChart').getContext('2d');
+            depreciationChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: ['Ano 1', 'Ano 2', 'Ano 3', 'Ano 4', 'Ano 5'],
+                    datasets: [{
+                        label: 'Valor do Veículo',
+                        data: [45000, 41000, 37000, 34000, 32000],
+                        borderColor: '#4299e1',
+                        backgroundColor: 'rgba(66, 153, 225, 0.1)',
+                        tension: 0.4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: {
+                            display: true,
+                            position: 'top'
+                        }
+                    }
+                }
+            });
+        }
+
+        function updateDepreciationChart(initial, current) {
+            if (!depreciationChart) return;
+            const values = [];
+            const step = (initial - current) / 4;
+            for (let i = 0; i < 5; i++) {
+                values.push(initial - (step * i));
+            }
+            depreciationChart.data.datasets[0].data = values;
+            depreciationChart.update();
+        }
+
+        function createPieChart() {
+            const ctx = document.getElementById('pieChart').getContext('2d');
+            pieChart = new Chart(ctx, {
+                type: 'pie',
+                data: {
+                    labels: ['Depreciação', 'Combustível', 'Manutenção', 'Outros'],
+                    datasets: [{
+                        data: [13000, 5000, 3000, 2000],
+                        backgroundColor: [
+                            '#4299e1',
+                            '#48bb78',
+                            '#ed8936',
+                            '#9f7aea'
+                        ]
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: {
+                            position: 'top'
+                        }
+                    }
+                }
+            });
+        }
+
+        function updatePieChart() {
+            if (!pieChart) return;
+            const total = variables.reduce((sum, v) => sum + v.value, 0);
+            const depreciation = parseFloat(document.getElementById('initialValue').value) - 
+                               parseFloat(document.getElementById('currentValue').value);
+            
+            pieChart.data.datasets[0].data = [
+                depreciation > 0 ? depreciation : 0,
+                total * 0.3 || 1,
+                total * 0.2 || 1,
+                total * 0.1 || 1
+            ];
+            pieChart.update();
+        }
+
+        function createFuelChart() {
+            const ctx = document.getElementById('fuelChart').getContext('2d');
+            fuelChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: fuelHistory.map(r => r.date),
+                    datasets: [{
+                        label: 'Km/L',
+                        data: fuelHistory.map(r => r.kmPerLiter),
+                        borderColor: '#48bb78',
+                        backgroundColor: 'rgba(72, 187, 120, 0.1)',
+                        tension: 0.4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: {
+                            display: true,
+                            position: 'top'
+                        }
+                    }
+                }
+            });
+        }
+
+        function updateFuelChart() {
+            if (!fuelChart) return;
+            fuelChart.data.labels = fuelHistory.map(r => r.date);
+            fuelChart.data.datasets[0].data = fuelHistory.map(r => r.kmPerLiter);
+            fuelChart.update();
+        }
+
+        // ====== EXPORTAR PDF ======
+        function exportPDF() {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+            
+            doc.setFontSize(16);
+            doc.text('Dashboard Automotivo - Montana 2012 LS', 20, 20);
+            
+            doc.setFontSize(12);
+            doc.text(`Data: ${new Date().toLocaleDateString()}`, 20, 30);
+            
+            const initial = document.getElementById('initialValue').value;
+            const current = document.getElementById('currentValue').value;
+            doc.text(`Valor Inicial: R$ ${initial}`, 20, 40);
+            doc.text(`Valor Atual: R$ ${current}`, 20, 50);
+            
+            const depreciation = parseFloat(initial) - parseFloat(current);
+            doc.text(`Depreciação: R$ ${depreciation.toFixed(2)}`, 20, 60);
+            
+            doc.text('Variáveis:', 20, 75);
+            let y = 85;
+            variables.forEach(v => {
+                doc.text(`${v.name}: R$ ${v.value.toFixed(2)}`, 20, y);
+                y += 7;
+            });
+            
+            const total = variables.reduce((sum, v) => sum + v.value, 0);
+            doc.text(`Total: R$ ${total.toFixed(2)}`, 20, y + 5);
+            
+            doc.save('dashboard-automotivo.pdf');
+        }
+
+        // ====== EXPORTAR JSON ======
+        function exportJSON() {
+            const data = {
+                veiculo: 'Montana 2012 LS',
+                data: new Date().toISOString(),
+                valorInicial: document.getElementById('initialValue').value,
+                valorAtual: document.getElementById('currentValue').value,
+                depreciacao: parseFloat(document.getElementById('initialValue').value) - 
+                            parseFloat(document.getElementById('currentValue').value),
+                variaveis: variables,
+                combustivel: fuelHistory,
+                credentials: credentials
+            };
+            
+            const json = JSON.stringify(data, null, 2);
+            const blob = new Blob([json], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'dashboard-automotivo.json';
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        // ====== SALVAMENTO AUTOMÁTICO PERIÓDICO ======
+        setInterval(() => {
+            if (loggedIn) {
+                saveAllData();
+            }
+        }, 30000); // Salvar a cada 30 segundos
+
+        // ====== SALVAR AO FECHAR A PÁGINA ======
+        window.addEventListener('beforeunload', function() {
+            if (loggedIn) {
+                saveAllData();
+            }
+        });
+
+        // ====== INICIALIZAR ======
+        // Tentar carregar dados salvos antes de qualquer coisa
+        const hasSavedData = loadAllData();
+        
+        if (!hasSavedData) {
+            // Se não houver dados salvos, usar dados padrão
+            variables = [];
+            fuelHistory = [
+                { date: '01/06/2026', amount: 200, price: 5.50, liters: 36.36, kmDriven: 420, kmPerLiter: 11.55 },
+                { date: '15/06/2026', amount: 180, price: 5.60, liters: 32.14, kmDriven: 380, kmPerLiter: 11.82 },
+                { date: '30/06/2026', amount: 220, price: 5.40, liters: 40.74, kmDriven: 460, kmPerLiter: 11.29 }
+            ];
+        }
+    </script>
+</body>
+</html>
+
